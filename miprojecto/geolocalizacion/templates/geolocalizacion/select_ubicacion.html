@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Selector Municipios (Estilizado)</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        /* Estilos generales */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #f4f7f9; 
+            margin: 0; 
+            padding: 20px; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Contenedor principal del formulario */
+        .form-container {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 400px;
+            margin-top: 30px;
+        }
+
+        /* Título */
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        /* Estilo para las etiquetas (labels) */
+        label { 
+            display: block; 
+            margin-bottom: 8px;
+            color: #34495e;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+
+        /* Estilo para los selectores (select) */
+        select { 
+            display: block; 
+            width: 100%; 
+            padding: 12px; 
+            margin-bottom: 20px;
+            border: 1px solid #bdc3c7;
+            border-radius: 8px;
+            background-color: #ecf0f1;
+            font-size: 1rem;
+            color: #2c3e50;
+            appearance: none; /* Elimina la flecha predeterminada en algunos navegadores */
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="%232c3e50" d="M7 10l5 5 5-5z"/></svg>');
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        select:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+            outline: none;
+        }
+
+        /* Estilo para el selector deshabilitado */
+        select[disabled] {
+            background-color: #e0e6e9;
+            color: #7f8c8d;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <h1>Selección de Ubicación (México) 🇲🇽</h1>
+
+    <div class="form-container">
+        <form method="get">
+            <label for="id_estado">Selecciona un Estado:</label>
+            <select name="estado" id="id_estado">
+                <option value="">---------</option>
+                {% for estado in estados %}
+                    <option value="{{ estado.id }}">{{ estado.nombre }}</option>
+                {% endfor %}
+            </select>
+            
+            <label for="id_municipio">Selecciona un Municipio:</label>
+            <select name="municipio" id="id_municipio" disabled>
+                <option value="">Selecciona un estado primero</option>
+            </select>
+        </form>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            $("#id_estado").change(function() {
+                var estadoId = $(this).val(); 
+                var $municipioSelect = $("#id_municipio");
+                
+                $municipioSelect.html('<option value="">Cargando municipios...</option>').prop('disabled', true);
+
+                if (estadoId) {
+                    $.ajax({
+                        url: "{% url 'ajax_cargar_municipios' %}", 
+                        data: {
+                            'estado_id': estadoId 
+                        },
+                        dataType: 'json', 
+                        success: function(data) {
+                            
+                            $municipioSelect.html('<option value="">---------</option>');
+                            
+                            if (data.municipios && data.municipios.length > 0) {
+
+                                $.each(data.municipios, function(index, municipio) {
+                                    $municipioSelect.append('<option value="' + municipio.id + '">' + municipio.nombre + '</option>');
+                                });
+                                $municipioSelect.prop('disabled', false); 
+                            } else {
+                                $municipioSelect.html('<option value="">No hay municipios disponibles</option>');
+                            }
+                        },
+                        error: function(xhr, status, error) {
+                            console.error("AJAX Error: ", status, error);
+                            $municipioSelect.html('<option value="">Error al cargar (Revisa consola)</option>');
+                        }
+                    });
+                } else {
+                    $municipioSelect.html('<option value="">Selecciona un estado primero</option>').prop('disabled', true);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
